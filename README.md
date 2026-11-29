@@ -15,7 +15,7 @@ Then, Evidence makes these CSV files available to query with SQL, and builds the
 ### Prerequisites
 
 1. Python package and project manager [uv](https://docs.astral.sh/uv/)
-2. JavaScript runtime environment [Bun](https://bun.com/)
+2. JavaScript runtime environment [Node.js](https://nodejs.org/en)
 
 ### Setup
 
@@ -23,13 +23,13 @@ Then, Evidence makes these CSV files available to query with SQL, and builds the
 git clone git@github.com:norgeitall/norgeitall.git  # Clone the repository
 cd norgeitall  # Navigate into the project folder
 uv sync  # Install Python dependencies
-bun install --frozen-lockfile  # Install Node.js dependencies
+npm clean-install  # Install Node.js dependencies
 source .venv/bin/activate  # Activate Python virtual environment
 pre-commit install  # Install pre-commit hooks
 pre-commit run --all-files  # Run automatic quality checks
 ./main.py  # Fetch data and store in CSV files
-bun run sources  # Extract data from sources
-bun run dev  # Start development server
+npm run sources  # Extract data from sources
+npm run dev  # Start development server
 ```
 
 [http://localhost:3000/](http://localhost:3000/) should now be opened in your default browser.
