@@ -2,8 +2,10 @@
 from calendar import monthrange
 from copy import deepcopy
 from csv import DictWriter
-from datetime import date
+from datetime import UTC, date, datetime
+from json import loads
 from pathlib import Path
+from re import DOTALL, findall
 
 from httpx import get, post, Response
 from polars import read_csv
@@ -145,23 +147,28 @@ def get_government_expenses_from_ssb() -> None:
 
 
 def parse_petroleum_fund_data(text: str) -> list[dict]:
-    line: str | None = None
-    for _line in text.splitlines():
-        if _line.startswith("data: [[Date.UTC(1998,11, 31),172]"):
-            line = _line
-            break
-    assert isinstance(line, str)
-    line = line[8:]
-    line = line[:-2]
-    rows = line.split("],[")
-    observations: list[dict] = []
-    for row in rows:
-        cells = row.split("),")
-        year = cells[0][9:13]
-        year = int(year)
-        value = int(cells[1])
-        observations.append({"date": date(year, 12, 31), "value": value})
-    return observations
+    for chart_json in findall(
+        r'<script type="application/json" data-highchart[^>]*>(.*?)</script>',
+        text,
+        flags=DOTALL,
+    ):
+        chart = loads(chart_json)
+        series = chart.get("nok", {}).get("series", [])
+        names = {s["name"] for s in series}
+        if "Total" not in names or "Inflows (after management costs)" not in names:
+            continue
+        total = next(s for s in series if s["name"] == "Total")
+        observations = [
+            {
+                "date": datetime.fromtimestamp(timestamp / 1000, tz=UTC).date(),
+                "value": int(value),
+            }
+            for timestamp, value in total["data"]
+        ]
+        # The current year's value is a year-to-date valuation, not a year-end one
+        current_year = date.today().year
+        return [o for o in observations if o["date"].year < current_year]
+    raise ValueError("Could not find fund value chart in NBIM page")
 
 
 def _get(url: str) -> Response:
